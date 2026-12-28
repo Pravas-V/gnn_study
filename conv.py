@@ -73,7 +73,16 @@ class GCNConv(MessagePassing):
         return x_j * edge_weight
 
 
+class SAGEConv(MessagePassing):
 
+    def __init__(self, in_channels: int, out_channels: int, bias: bool = True) -> None:
+        super().__init__(aggr="mean")
+        self.in_channels = in_channels
+        self.out_channels = out_channels
+        self.lin_l = Linear(in_channels, out_channels, bias=bias)
+        self.lin_r = Linear(in_channels, out_channels, bias=False)  # a second bias would be a redundant parameter
 
-
+    def forward(self, x: Tensor, edge_index: np.ndarray) -> Tensor:
+        out = self.propagate(edge_index, x=x)
+        return self.lin_r(x) + self.lin_l(out)
     

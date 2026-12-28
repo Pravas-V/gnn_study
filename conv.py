@@ -32,8 +32,12 @@ class MessagePassing(Module):
         return x_j
 
     def aggregate(self, inputs: Tensor, index: np.ndarray, dim_size: int) -> Tensor:
+        out = inputs.scatter_add(index, dim_size)
         if self.aggr == "add":
-            return inputs.scatter_add(index, dim_size)
+            return out
+        if self.aggr == "mean":
+            count = np.maximum(np.bincount(index, minlength=dim_size), 1).reshape(-1, 1)
+            return out / count
         raise NotImplementedError(self.aggr)
 
     def update(self, inputs: Tensor) -> Tensor:
@@ -67,6 +71,9 @@ class GCNConv(MessagePassing):
         # edge_weight: (E, )
         edge_weight = edge_weight.reshape(-1, 1)
         return x_j * edge_weight
+
+
+
 
 
     

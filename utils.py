@@ -1,4 +1,5 @@
 import numpy as np
+from auto_grad import Tensor
 
 
 def add_self_loops(edge_index: np.ndarray, edge_attr: np.ndarray | None = None,
@@ -14,4 +15,11 @@ def degree(index: np.ndarray, num_nodes: int | None = None) -> np.ndarray:
     deg = np.bincount(index, minlength=N)  # (N,) 
     return deg.astype(np.float64)
 
-              
+def softmax(src: Tensor, index: np.ndarray, num_nodes: int | None = None) -> Tensor:
+    N = num_nodes if num_nodes else index.max() + 1
+    group_max = np.full(N, -np.inf)
+    np.maximum.at(group_max, index, src.data)
+    shifted = src - group_max[index]
+    e = shifted.exp()
+    denom = e.scatter_add(index, N)
+    return e / denom[index]

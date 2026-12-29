@@ -102,6 +102,16 @@ class Tensor:
         out._backward = _backward
         return out
 
+    def leaky_relu(self, negative_slope: float = 0.01) -> 'Tensor':
+        mask = self.data > 0
+        slope = np.where(mask, 1.0, negative_slope)
+        out = Tensor(slope * self.data, (self, ))
+
+        def _backward(grad):
+            self.grad += grad * slope
+        out._backward = _backward
+        return out
+
     def exp(self):
         out_data = np.exp(self.data)
         out = Tensor(out_data, (self, ))

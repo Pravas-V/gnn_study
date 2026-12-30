@@ -7,6 +7,9 @@ from npgeo.datasets import KarateClub
 from npgeo.nn.conv import GCNConv, SAGEConv, GATv2Conv
 from npgeo.nn.models import MLP
 
+# to get teh same result on reach run
+np.random.seed(0)
+
 dataset = KarateClub()
 data = dataset[0]
 

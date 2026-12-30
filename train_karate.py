@@ -3,7 +3,7 @@ import functional as F
 from auto_grad import Tensor
 from datasets import KarateClub
 from nn import Module
-from conv import GCNConv, SAGEConv
+from conv import GCNConv, SAGEConv, GATv2Conv
 from optim import AdamW
 
 dataset = KarateClub()
@@ -14,8 +14,8 @@ class GCN(Module):
 
     def __init__(self, in_channels: int, hidden_channels: int, out_channels: int) -> None:
         super().__init__()
-        self.conv1 = SAGEConv(in_channels, hidden_channels)
-        self.conv2 = SAGEConv(hidden_channels, out_channels)
+        self.conv1 = GATv2Conv(in_channels, hidden_channels)
+        self.conv2 = GATv2Conv(hidden_channels, out_channels)
 
     def forward(self, x: Tensor, edge_index: np.ndarray) -> Tensor:
         x = self.conv1(x, edge_index).relu()

@@ -19,8 +19,28 @@ class Module:
             if isinstance(value, Parameter):                        
                 yield value
             elif isinstance(value, Module):                      
-                yield from value.parameters()           
+                yield from value.parameters()   
 
+
+class ModuleList(Module):
+
+    def __init__(self, modules: list[Module]) -> None:
+        super().__init__()    
+        self._modules = list(modules)
+
+    def __iter__(self):
+        return iter(self._modules)
+
+    def __len__(self) -> int:
+        return len(self._modules)
+
+    def __getitem__(self, idx: int) -> Module:
+        return self._modules[idx]
+
+    def parameters(self) -> Iterator[Parameter]:
+        for m in self._modules:
+            yield from m.parameters()
+        
 
 class Linear(Module):
 
@@ -37,6 +57,22 @@ class Linear(Module):
         if self.bias is not None:
             out = out + self.bias
         return out
+
+
+class MLP(Module):
+
+    def __init__(self, channel_list: list[int]) -> None:
+        super().__init__()
+        self.lins = ModuleList([Linear(i, o) for i, o in zip(channel_list[:-1], channel_list[1:])])
+
+    def forward(self, x: Tensor) -> Tensor:
+        for i, lin in enumerate(self.lins):
+            x = lin(x)
+            if i != len(self.lins) - 1:
+                x = x.relu()
+
+        return x
+
 
 
     

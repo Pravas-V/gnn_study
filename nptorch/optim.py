@@ -1,6 +1,6 @@
 import numpy as np
 from typing import Iterable
-from auto_grad import Tensor
+from nptorch.autograd import Tensor
 
 class AdamW:
 

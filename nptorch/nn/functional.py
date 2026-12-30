@@ -1,5 +1,5 @@
 import numpy as np
-from auto_grad import Tensor
+from nptorch.autograd import Tensor
 
 def cross_entropy(input: Tensor, target: np.ndarray) -> Tensor:
     z = input - input.max(axis=1, keepdims=True)

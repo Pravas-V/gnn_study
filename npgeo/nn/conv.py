@@ -1,6 +1,6 @@
 import inspect
 import numpy as np
-from auto_grad import Tensor
+from nptorch.autograd import Tensor
 from nn import Module, Linear, Parameter
 from utils import add_self_loops, degree, softmax
 

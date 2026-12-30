@@ -1,5 +1,5 @@
 from typing import Any, Iterator
-from auto_grad import Tensor
+from nptorch.autograd import Tensor
 
 
 class Parameter(Tensor):

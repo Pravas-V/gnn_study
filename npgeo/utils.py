@@ -1,5 +1,5 @@
 import numpy as np
-from auto_grad import Tensor
+from nptorch.autograd import Tensor
 
 
 def add_self_loops(edge_index: np.ndarray, edge_attr: np.ndarray | None = None,

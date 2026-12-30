@@ -1,5 +1,5 @@
 import numpy as np
-from auto_grad import Tensor
+from nptorch.autograd import Tensor
 
 class Data:
 

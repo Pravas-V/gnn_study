@@ -97,7 +97,7 @@ class GATv2Conv(MessagePassing):
         self.lin_l = Linear(in_channels, out_channels, bias=bias)
         self.lin_r = Linear(in_channels, out_channels, bias=bias)
         self.att = Parameter.randn((out_channels, ), std=(2/(out_channels + 1))**0.5)  # glorot std
-        self.bias = Tensor.zeros((out_channels, )) if bias else None
+        self.bias = Parameter.zeros((out_channels, )) if bias else None
 
     def forward(self, x: Tensor, edge_index: np.ndarray) -> Tensor:
         N = x.shape[0]
@@ -105,16 +105,17 @@ class GATv2Conv(MessagePassing):
         src, dst = edge_index
         x_l = self.lin_l(x)
         x_r = self.lin_r(x)
-        z = (x_l[src] + x_r[dst]).leaky_relu()
+        z = (x_l[src] + x_r[dst]).leaky_relu(self.negative_slope)
         e = (z * self.att).sum(axis = 1)
-        alpha = softmax()
+        alpha = softmax(e, dst, N)
         out = self.propagate(edge_index, x=x_l, alpha=alpha)
         if self.bias is not None:
             out = out + self.bias
         return out
 
     def message(self, x_j: Tensor, alpha: Tensor) -> Tensor:
-        return 
+        return x_j * alpha.reshape(-1, 1)
+     
 
 
     

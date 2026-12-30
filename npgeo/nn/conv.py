@@ -1,8 +1,8 @@
 import inspect
 import numpy as np
 from nptorch.autograd import Tensor
-from nn import Module, Linear, Parameter
-from utils import add_self_loops, degree, softmax
+from nptorch.nn.modules import Module, Linear, Parameter
+from npgeo.utils import add_self_loops, degree, softmax
 
 
 class MessagePassing(Module):

@@ -1,8 +1,7 @@
 import numpy as np
 import networkx as nx
 from nptorch.autograd import Tensor
-from data import Data
-
+from npgeo.data import Data
 
 class KarateClub:
 

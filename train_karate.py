@@ -1,10 +1,11 @@
 import numpy as np
 import nptorch.nn.functional as F
-from nptorch import Tensor
-from nptorch.nn import Module, MLP
+from nptorch.autograd import Tensor
+from nptorch.nn.modules import Module
 from nptorch.optim import AdamW
 from npgeo.datasets import KarateClub
-from npgeo.nn import GCNConv, SAGEConv, GATv2Conv, MLP
+from npgeo.nn.conv import GCNConv, SAGEConv, GATv2Conv
+from npgeo.nn.models import MLP
 
 dataset = KarateClub()
 data = dataset[0]

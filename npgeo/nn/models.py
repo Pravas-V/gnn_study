@@ -39,7 +39,17 @@ class BasicGNN(Module):
         return x
 
 
-class 
+class GCN(BasicGNN):
+    def init_conv(self, in_channels: int, out_channels: int) -> MessagePassing:
+        return GCNConv(in_channels, out_channels)
+
+class GraphSAGE(BasicGNN):
+    def init_conv(self, in_channels: int, out_channels: int) -> MessagePassing:
+        return SAGEConv(in_channels, out_channels)
+
+class GAT(BasicGNN):
+    def init_conv(self, in_channels: int, out_channels: int) -> MessagePassing:
+        return GATv2Conv(in_channels, out_channels)
 
 
 

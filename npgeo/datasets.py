@@ -40,4 +40,44 @@ class KarateClub:
 
     @property
     def num_classes(self) -> int:
-        return len(set(list(self._data.y)))                   
+        return len(set(list(self._data.y)))        
+
+
+# this was the name used in the original paper
+class Planetoid:
+
+    def __init__(self, root: str, name: str) -> None:
+        raw = f"{root}/{name}/raw"
+
+        with open(f"{raw}/cora.content") as f:
+            rows = np.array([line.split() for line in f])  # (N, 1 + d + 1)
+        with open(f"{raw}/cora.cites") as f:
+            cites = np.array([line.split() for line in f])  # (E, 2)
+
+        # paper id -> row index
+        idx = {pid: i for i, pid in enumerate(rows[:, 0])}
+
+        x = rows[:, 1:-1].astype(np.float64)                # (N, d)
+        _, y = np.unique(rows[:, -1], return_inverse=True)  # (N,) ints 0..C-1
+
+        src = np.array([idx[p] for p in cites[:, 0]])
+        dst = np.array([idx[p] for p in cites[:, 1]])
+        edge_index = np.stack([np.concatenate([src, dst]),
+                               np.concatenate([dst, src])])  # both directions
+        edge_index = np.unique(edge_index, axis=1)           # drop duplicates
+
+        self._data = Data(x=Tensor(x), edge_index=edge_index, y=y)
+
+    def __getitem__(self, idx: int) -> Data:
+        return self._data
+
+    def __len__(self) -> int:
+        return 1
+
+    @property
+    def num_features(self) -> int:
+        return self._data.x.shape[1]
+
+    @property
+    def num_classes(self) -> int:
+        return int(self._data.y.max()) + 1

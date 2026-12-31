@@ -12,7 +12,7 @@ class Data:
 
     @property
     def num_nodes(self) -> int:
-        return len(self.x.shape[0])
+        return self.x.shape[0]
 
     def __repr__(self) -> str:
         return f"Data(x={self.x.shape}, edge_index={self.edge_index.shape}, y={self.y.shape})"

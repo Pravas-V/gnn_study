@@ -1,43 +1,60 @@
+import time
 import numpy as np
 import nptorch.nn.functional as F
+from nptorch.autograd import Tensor
+from nptorch.nn.modules import Module
 from nptorch.optim import AdamW
+from npgeo.data import Data
 from npgeo.datasets import Planetoid
 from npgeo.transforms import RandomNodeSplit
-from npgeo.nn.models import GCN
+from npgeo.nn.models import GCN, GraphSAGE, GAT, MLP
 
-# to ensure the results are reproducible
-np.random.seed(0)
+NUM_SEEDS = 5  # paper uses 25
+
 dataset = Planetoid("data", "Cora")
-data = RandomNodeSplit(num_val=0.1, num_test=0.1)(dataset[0])
+d, C = dataset.num_features, dataset.num_classes
 
-model = GCN(dataset.num_features, 16, num_layers=2, out_channels=dataset.num_classes)
-optimizer = AdamW(model.parameters(), lr=0.1, weight_decay=5e-4)
+models = {
+    "GCN":       lambda: GCN(d, 16, num_layers=2, out_channels=C),
+    "GraphSAGE": lambda: GraphSAGE(d, 16, num_layers=2, out_channels=C),
+    "GATv2":     lambda: GAT(d, 16, num_layers=2, out_channels=C),
+    "MLP":       lambda: MLP([d, 128, 64, C]),  # paper: 128, 64 hidden
+}
 
-def train() -> float:
-    optimizer.zero_grad()
-    out = model(data.x, data.edge_index)  # model output, (N, C)
-    loss = F.cross_entropy(out[data.train_mask], data.y[data.train_mask])
-    loss.backward()
-    optimizer.step()
-    return loss.item()
 
-def test() -> tuple[float, float]:
-    pred = model(data.x, data.edge_index).argmax(dim=1)
-    val_acc = float((pred[data.val_mask] == data.y[data.val_mask]).mean())
-    test_acc = float((pred[data.test_mask] == data.y[data.test_mask]).mean())
-    return val_acc, test_acc
+def forward(model: Module, data: Data) -> Tensor:
+    if isinstance(model, MLP):
+        return model(data.x)  # MLP ignores the graph
+    return model(data.x, data.edge_index)
 
-out = model(data.x, data.edge_index)
-loss0 = F.cross_entropy(out[data.train_mask], data.y[data.train_mask]).item()
-val0, _ = test()
-print(f"untrained model : loss {loss0:.4f}  val {val0:.2%}")
 
-best_val, best_test = 0.0, 0.0
-for epoch in range(1, 201):
-    loss = train()
-    val_acc, test_acc = test()
-    if val_acc > best_val:
-        best_val, best_test = val_acc, test_acc
-        print(f"epoch {epoch:3d}  loss {loss:.4f}  val {val_acc:.2%}")
+def run(make_model, train_frac: float, seed: int) -> float:
+    np.random.seed(seed)
+    rest = (1 - train_frac) / 2  # val and test split the rest evenly
+    data = RandomNodeSplit(num_val=rest, num_test=rest)(dataset[0])
+    model = make_model()
+    optimizer = AdamW(model.parameters(), lr=0.1, weight_decay=5e-4)
 
-print(f"test accuracy at best val: {best_test:.2%}")
+    best_val, best_test = 0.0, 0.0
+    for epoch in range(200):
+        optimizer.zero_grad()
+        out = forward(model, data)
+        loss = F.cross_entropy(out[data.train_mask], data.y[data.train_mask])
+        loss.backward()
+        optimizer.step()
+
+        pred = forward(model, data).argmax(dim=1)
+        val_acc = float((pred[data.val_mask] == data.y[data.val_mask]).mean())
+        test_acc = float((pred[data.test_mask] == data.y[data.test_mask]).mean())
+        if val_acc > best_val:
+            best_val, best_test = val_acc, test_acc
+    return best_test
+
+
+for train_frac in [0.8, 0.01]:
+    for name, make_model in models.items():
+        start = time.time()
+        accs = np.array([run(make_model, train_frac, s) for s in range(NUM_SEEDS)])
+        ci = 1.96 * accs.std() / np.sqrt(len(accs))  # 95% confidence interval
+        print(f"{train_frac:>4}  {name:10s} {100 * accs.mean():.2f} ± {100 * ci:.2f}"
+              f"   ({time.time() - start:.0f}s)")

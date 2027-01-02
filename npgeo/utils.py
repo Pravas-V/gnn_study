@@ -23,3 +23,13 @@ def softmax(src: Tensor, index: np.ndarray, num_nodes: int | None = None) -> Ten
     e = shifted.exp()
     denom = e.scatter_add(index, N)
     return e / denom[index]
+
+def scatter(src: np.ndarray, index: np.ndarray, dim_size: int,
+            reduce: str = "sum") -> np.ndarray:
+    _, d = src.shape
+    out = np.zeros((dim_size, d))  # (dim_size, d)
+    np.add.at(out, index, src)                           
+    if reduce == "mean":
+        count = degree(index, dim_size).reshape(-1, 1)  # (dim_size, 1)
+        out = out / np.maximum(count, 1)                 
+    return out
